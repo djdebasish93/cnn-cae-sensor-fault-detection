@@ -1,0 +1,36 @@
+cff-version: 1.2.0
+message: "If you use this code, please cite the paper listed under preferred-citation."
+title: "cnn-cae-sensor-fault-detection"
+type: software
+authors:
+  - family-names: "Jana"
+    given-names: "Debasish"
+  - family-names: "Patil"
+    given-names: "Jayant"
+  - family-names: "Herkal"
+    given-names: "Sudheendra"
+  - family-names: "Nagarajaiah"
+    given-names: "Satish"
+  - family-names: "Duenas-Osorio"
+    given-names: "Leonardo"
+license: MIT
+repository-code: "https://github.com/djdebasish93/cnn-cae-sensor-fault-detection"
+preferred-citation:
+  type: article
+  title: "CNN and Convolutional Autoencoder (CAE) based real-time sensor fault detection, localization, and correction"
+  authors:
+    - family-names: "Jana"
+      given-names: "Debasish"
+    - family-names: "Patil"
+      given-names: "Jayant"
+    - family-names: "Herkal"
+      given-names: "Sudheendra"
+    - family-names: "Nagarajaiah"
+      given-names: "Satish"
+    - family-names: "Duenas-Osorio"
+      given-names: "Leonardo"
+  journal: "Mechanical Systems and Signal Processing"
+  volume: "169"
+  start: "108723"
+  year: 2022
+  doi: "10.1016/j.ymssp.2021.108723"

@@ -1,0 +1,452 @@
+% -------------------------------------------------------------------------
+% Part of the code for: D. Jana, J. Patil, S. Herkal, S. Nagarajaiah, L. Duenas-Osorio (2022).
+% "CNN and Convolutional Autoencoder (CAE) based real-time sensor fault detection, localization, and correction"
+% Mechanical Systems and Signal Processing. https://doi.org/10.1016/j.ymssp.2021.108723
+% If you use this code, please cite the paper above. (MIT License)
+% -------------------------------------------------------------------------
+% here we are doing MSE as an error metric
+
+clc; clear; close all;
+
+%% Loading main data (before training)
+
+% load DataSet_E_1Faulty.mat
+% load('ExptDataForDLTrain_23Mar_normalized_Final.mat')
+load('ExptDataForDLTrain_23May_normalized_New.mat')
+
+% clearvars -except MissingSensorInfor data_mean data_std
+
+WindowNo = 2;
+
+%% Loading the data obtained from the deep learning
+
+% load('SingleFaultRecon_Missing.mat')
+% FaultType = 1; % 1 means missing
+% test_X = Missing(:, :, 8001:end);
+
+% load SingleFaultRecon_Jump.mat
+% FaultType = 2; % 2 means outliers/jump
+% test_X = Jump(:, :, 8001:end);
+
+% load SingleFaultRecon_Random.mat
+% FaultType = 3; % 3 means random
+% test_X = Random(:, :, 8001:end);
+
+load SingleFaultRecon_Trend.mat
+FaultType = 4; % 4 means trend
+test_X = Trend(:, :, 8001:end);
+
+
+
+%%
+
+y_hat=double(y_hat);
+y_hat_train=double(y_hat_train);
+
+Epoch=1:numEpochs;
+
+% ActualTest_Loss=Test_Loss(:,1)';
+
+figure(11);
+subplot(221); 
+plot(Epoch, Train_Loss,'-b',  'LineWidth',2); hold on;
+% plot(Epoch, Validation_Loss,'-r',  'LineWidth',4); hold on;
+plot(Epoch, Test_Loss,'-r',  'LineWidth',2); 
+% xlim([0 350])
+set(gca, 'Box', 'on', 'TickDir', 'in', 'TickLength', [.015 .015] , 'XMinorTick', 'off', 'YMinorTick', 'off', 'XGrid', 'on', 'YGrid', 'on', 'LineWidth', 2);
+xlabel('Epoch','fontsize',24,'fontweight','bold','FontName','Times New Roman');
+set(gca,'FontSize',20,'fontweight','bold','FontName','Times New Roman','linewidth',1.5)
+ylabel('Loss Function','fontsize',24,'fontweight','bold','FontName'   , 'Times New Roman');
+legend({'Training', 'Validation', 'Testing'},'Location','northeast','FontSize',24,'fontweight','bold','FontName'   , 'Times New Roman') 
+% title('Reconstruction of Missing Data','fontsize',24,'fontweight','bold','FontName'   , 'Times New Roman');
+
+ax2 = axes('Position',[.7 .7 .2 .2])
+plot(Epoch, Train_Loss,'-b',  'LineWidth',2); hold on;
+% plot(Epoch, Validation_Loss,'-r',  'LineWidth',4); hold on;
+plot(Epoch, Test_Loss,'-r',  'LineWidth',2); 
+set(gca, 'Box', 'on', 'TickDir', 'in', 'TickLength', [.015 .015] , 'XMinorTick', 'off', 'YMinorTick', 'off', 'XGrid', 'on', 'YGrid', 'on', 'LineWidth', 2);
+xlim([140 200])
+set(gca,'FontSize',20,'fontweight','bold','FontName','Times New Roman','linewidth',1.5)
+
+% figure(11);
+% subplot(221); 
+% plot(Epoch, Train_Loss,'-b',  'LineWidth',2); hold on;
+% plot(Epoch, Validation_Loss,'-r',  'LineWidth',4); hold on;
+% plot(Epoch, Test_Loss,'-g',  'LineWidth',2); 
+% % xlim([0 350])
+% set(gca, 'Box', 'on', 'TickDir', 'in', 'TickLength', [.015 .015] , 'XMinorTick', 'off', 'YMinorTick', 'off', 'XGrid', 'on', 'YGrid', 'on', 'LineWidth', 2);
+% xlabel('Epoch','fontsize',20,'fontweight','bold','FontName','Times New Roman');
+% set(gca,'FontSize',20,'fontweight','bold','FontName','Times New Roman','linewidth',1.5)
+% ylabel('Loss Function','fontsize',20,'fontweight','bold','FontName'   , 'Times New Roman');
+% legend({'Training', 'Validation', 'Testing'},'Location','northeast','FontSize',24,'fontweight','bold','FontName'   , 'Times New Roman') 
+% % title('Reconstruction of Missing Data','fontsize',24,'fontweight','bold','FontName'   , 'Times New Roman');
+% 
+% ax2 = axes('Position',[.7 .7 .2 .2])
+% plot(Epoch, Train_Loss,'-b',  'LineWidth',2); hold on;
+% plot(Epoch, Validation_Loss,'-r',  'LineWidth',4); hold on;
+% plot(Epoch, Test_Loss,'-g',  'LineWidth',2); 
+% set(gca, 'Box', 'on', 'TickDir', 'in', 'TickLength', [.015 .015] , 'XMinorTick', 'off', 'YMinorTick', 'off', 'XGrid', 'on', 'YGrid', 'on', 'LineWidth', 2);
+% xlim([140 200])
+% set(gca,'FontSize',20,'fontweight','bold','FontName','Times New Roman','linewidth',1.5)
+
+
+% train_X2=permute(train_X, [2,3,1]);
+% train_Y2=permute(train_Y, [2,3,1]);
+% y_hat_train2=permute(y_hat_train, [2,3,1]);
+% test_X2=permute(test_X_single_fault, [2,3,1]);
+% test_Y2=permute(test_Y_single_fault, [2,3,1]);
+% y_hat2=permute(y_hat, [2,3,1]);
+
+% Sudhee did one mistake in the python file. test_X_single_fault and the
+% y_hat are the same
+
+train_X0=permute(train_X, [2,3,1]);
+train_Y0=permute(train_Y, [2,3,1]);
+y_hat_train0=permute(y_hat_train, [2,3,1]);
+% test_X0=permute(test_X_single_fault, [2,3,1]);
+test_Y0=permute(test_Y_single_fault, [2,3,1]);
+y_hat0=permute(y_hat, [2,3,1]);
+test_X0 = test_X;
+
+data_std = Std_Acc;
+data_mean = Mean_Acc;
+
+train_X2 = train_X0.*data_std+data_mean;
+train_Y2 = train_Y0.*data_std+data_mean;
+y_hat_train2 = y_hat_train0.*data_std+data_mean;
+test_X2 =  test_X0.*data_std+data_mean;
+test_Y2 = test_Y0.*data_std+data_mean;
+y_hat2 = y_hat0.*data_std+data_mean;
+
+
+clearvars train_X train_Y y_hat_train test_X test_Y y_hat 
+% train_X0 train_Y0 y_hat_train0 test_X0 test_Y0 y_hat0
+
+%%
+
+dt = 0.000488;
+fs=1/dt;
+
+% fs=200;
+
+for i=1:8
+[f,P_trainY2(:,i)] = DJ_FFT(train_Y2(:, i, WindowNo), fs);
+[~,P_y_hat_train2(:,i)] = DJ_FFT(y_hat_train2(:, i, WindowNo), fs);
+[~,P_testY2(:,i)] = DJ_FFT(test_Y2(:, i, WindowNo), fs);
+[~,P_y_hat2(:,i)] = DJ_FFT(y_hat2(:, i, WindowNo), fs);
+
+
+% figure(31); subplot(5,2,i); plot(f, P_trainY2(:, i), 'b'); hold on; plot(f, P_y_hat_train2(:, i), 'r');
+% figure(32); subplot(5,2,i); plot(f, P_testY2(:, i), 'b'); hold on; plot(f, P_y_hat2(:, i), 'r'); 
+
+
+end
+
+%% Final Plots (Testing data plot)
+
+% SensorName={'Acc1', 'Acc2', 'Acc3', 'Acc4', 'Acc5','Acc6','Acc7','Acc8','Acc9','Acc10'};
+
+SensorName={'S_1', 'S_2', 'S_3', 'S_4', 'S_5','S_6','S_7','S_8','S_9','S_{10}'};
+
+
+
+for i=1:8
+figure(51);
+% figure('units','normalized','outerposition',[0 0 1 1], 'Color','w')
+subplot(8,3,3*i-2); plot(test_X2(:, i, WindowNo), 'b',  'LineWidth',2);
+% set(gca,'YTickLabel',[]);
+if i<8; set(gca,'XTickLabel',[]); end
+set(gca, 'Box', 'on', 'TickDir', 'in', 'TickLength', [.005 .005] , 'XMinorTick', 'off', 'YMinorTick', 'off', 'XGrid', 'off', 'YGrid', 'off', 'LineWidth', 2);
+set(gca,'FontSize',24,'fontweight','bold','FontName','Times New Roman','linewidth',1.5)
+ylabel(SensorName{i},'fontsize',24,'fontweight','bold','FontName'   , 'Times New Roman');
+ylim([-0.05 0.05])
+% if i<7; ylim([-0.04 0.04]); end
+% if i==1;  axes( 'Position', [0, 0.95, 1, 0.05] ) ; set( gca, 'Color', 'None', 'XColor', 'None', 'YColor', 'None' ) ;
+%  text( 0.5, 0.15, 'Missing at Sensor 7', 'FontSize', 24', 'FontWeight', 'Bold', 'FontName','Times New Roman','HorizontalAlignment', 'Center', 'VerticalAlignment', 'Bottom' ) ; end 
+% if i==7; xlabel('Time Sample','fontsize',20,'fontweight','bold','FontName','Times New Roman'); end
+if i==8; xlabel('Time Sample','fontsize',28,'fontweight','bold','FontName','Times New Roman'); end
+if i==1; title('(a) Input','fontsize',28,'fontweight','bold','FontName','Times New Roman'); end
+% end
+% set(gca, 'LooseInset', get(gca,'TightInset'))
+
+
+figure(51); subplot(8,3,3*i-1);  plot(test_Y2(:, i, WindowNo), 'k',  'LineWidth',2); hold on; plot(y_hat2(:, i, WindowNo), 'r',  'LineWidth',2);
+% set(gca,'YTickLabel',[]);
+if i<8; set(gca,'XTickLabel',[]); end
+set(gca, 'Box', 'on', 'TickDir', 'in', 'TickLength', [.005 .005] , 'XMinorTick', 'off', 'YMinorTick', 'off', 'XGrid', 'off', 'YGrid', 'off', 'LineWidth', 2);
+set(gca,'FontSize',24,'fontweight','bold','FontName','Times New Roman','linewidth',1.5)
+ylabel(SensorName{i},'fontsize',24,'fontweight','bold','FontName'   , 'Times New Roman');
+ylim([-0.05 0.05])
+% if i<7; ylim([-0.04 0.04]); end
+% if i==1;  axes( 'Position', [0, 0.95, 1, 0.05] ) ; set( gca, 'Color', 'None', 'XColor', 'None', 'YColor', 'None' ) ;
+%  text( 0.5, 0.15, 'Reconstruction (Time History)', 'FontSize', 24', 'FontWeight', 'Bold', 'FontName','Times New Roman','HorizontalAlignment', 'Center', 'VerticalAlignment', 'Bottom' ) ; end 
+% if i==7; xlabel('Time Sample','fontsize',20,'fontweight','bold','FontName','Times New Roman'); end
+if i==8; xlabel('Time Sample','fontsize',28,'fontweight','bold','FontName','Times New Roman'); end
+if i==1; legend({'Actual', 'Reconstructed'},'Orientation','vertical','Location','northeast','FontSize',24,'fontweight','bold','FontName'   , 'Times New Roman'); end
+if i==1; title('(b) Output','fontsize',28,'fontweight','bold','FontName','Times New Roman'); end
+
+figure(51); subplot(8,3,3*i); plot(f, P_testY2(:, i), 'k',  'LineWidth',2); hold on; plot(f, P_y_hat2(:, i), 'r',  'LineWidth',2);  xlim([0 250])
+% set(gca,'YTickLabel',[]);
+if i<8; set(gca,'XTickLabel',[]); end
+set(gca, 'Box', 'on', 'TickDir', 'in', 'TickLength', [.005 .005] , 'XMinorTick', 'off', 'YMinorTick', 'off', 'XGrid', 'off', 'YGrid', 'off', 'LineWidth', 2);
+set(gca,'FontSize',24,'fontweight','bold','FontName','Times New Roman','linewidth',1.5)
+ylabel(SensorName{i},'fontsize',24,'fontweight','bold','FontName'   , 'Times New Roman');
+ylim([0 0.025])
+% if i==1;  axes( 'Position', [0, 0.95, 1, 0.05] ) ; set( gca, 'Color', 'None', 'XColor', 'None', 'YColor', 'None' ) ;
+%  text( 0.5, 0.15, 'Reconstruction (Frequency Content)', 'FontSize', 24', 'FontWeight', 'Bold', 'FontName','Times New Roman','HorizontalAlignment', 'Center', 'VerticalAlignment', 'Bottom' ) ; end 
+% if i==7; xlabel('Frequency (Hz)','fontsize',20,'fontweight','bold','FontName','Times New Roman'); end
+if i==8; xlabel('Frequency (Hz)','fontsize',28,'fontweight','bold','FontName','Times New Roman'); end
+if i==1; legend({'Actual', 'Reconstructed'},'Orientation','vertical','Location','northeast','FontSize',24,'fontweight','bold','FontName'   , 'Times New Roman'); end
+if i==1; title('(c) Frequency content of output','fontsize',28,'fontweight','bold','FontName','Times New Roman'); end
+end
+
+
+
+%% Training data plot
+
+for i=1:8
+figure(101);
+% figure('units','normalized','outerposition',[0 0 1 1], 'Color','w')
+subplot(8,2,2*i-1); plot(train_X2(:, i, WindowNo), 'b',  'LineWidth',2);
+% set(gca,'YTickLabel',[]);
+if i<8; set(gca,'XTickLabel',[]); end
+set(gca, 'Box', 'on', 'TickDir', 'in', 'TickLength', [.005 .005] , 'XMinorTick', 'off', 'YMinorTick', 'off', 'XGrid', 'off', 'YGrid', 'off', 'LineWidth', 2);
+set(gca,'FontSize',24,'fontweight','bold','FontName','Times New Roman','linewidth',1.5)
+ylabel(SensorName{i},'fontsize',24,'fontweight','bold','FontName'   , 'Times New Roman');
+
+ylim([-0.025 0.025])
+if i<6; ylim([-0.02 0.02]); end
+if i==7; ylim([-0.05 0.05]); end
+if i==8; ylim([-0.06 0.06]); end
+% if i==1;  axes( 'Position', [0, 0.95, 1, 0.05] ) ; set( gca, 'Color', 'None', 'XColor', 'None', 'YColor', 'None' ) ;
+%  text( 0.5, 0.15, 'Missing at Sensor 7', 'FontSize', 24', 'FontWeight', 'Bold', 'FontName','Times New Roman','HorizontalAlignment', 'Center', 'VerticalAlignment', 'Bottom' ) ; end 
+% if i==7; xlabel('Time Sample','fontsize',20,'fontweight','bold','FontName','Times New Roman'); end
+if i==8; xlabel('Time Sample','fontsize',28,'fontweight','bold','FontName','Times New Roman'); end
+if i==1; title('(a) Input','fontsize',28,'fontweight','bold','FontName','Times New Roman'); end
+% end
+% set(gca, 'LooseInset', get(gca,'TightInset'))
+
+
+figure(101); subplot(8,2,2*i);  plot(train_Y2(:, i, WindowNo), 'b',  'LineWidth',2); %hold on; plot(y_hat2(:, i, 1), 'r',  'LineWidth',2);
+% set(gca,'YTickLabel',[]);
+if i<8; set(gca,'XTickLabel',[]); end
+set(gca, 'Box', 'on', 'TickDir', 'in', 'TickLength', [.005 .005] , 'XMinorTick', 'off', 'YMinorTick', 'off', 'XGrid', 'off', 'YGrid', 'off', 'LineWidth', 2);
+set(gca,'FontSize',24,'fontweight','bold','FontName','Times New Roman','linewidth',1.5)
+ylabel(SensorName{i},'fontsize',24,'fontweight','bold','FontName'   , 'Times New Roman');
+ylim([-0.025 0.025])
+if i<6; ylim([-0.02 0.02]); end
+if i==7; ylim([-0.05 0.05]); end
+if i==8; ylim([-0.06 0.06]); end
+% if i==1;  axes( 'Position', [0, 0.95, 1, 0.05] ) ; set( gca, 'Color', 'None', 'XColor', 'None', 'YColor', 'None' ) ;
+%  text( 0.5, 0.15, 'Reconstruction (Time History)', 'FontSize', 24', 'FontWeight', 'Bold', 'FontName','Times New Roman','HorizontalAlignment', 'Center', 'VerticalAlignment', 'Bottom' ) ; end 
+% if i==7; xlabel('Time Sample','fontsize',20,'fontweight','bold','FontName','Times New Roman'); end
+if i==8; xlabel('Time Sample','fontsize',28,'fontweight','bold','FontName','Times New Roman'); end
+if i==1; title('(b) Output','fontsize',28,'fontweight','bold','FontName','Times New Roman'); end
+
+% if i==2; legend({'Actual', 'Reconstructed'},'Orientation','horizontal','Location','northeast','FontSize',24,'fontweight','bold','FontName'   , 'Times New Roman'); end
+% 
+% figure(53); subplot(5,2,i); plot(f, P_testY2(:, i), 'b',  'LineWidth',2); hold on; plot(f, P_y_hat2(:, i), 'r',  'LineWidth',2);  xlim([0 40])
+% set(gca,'YTickLabel',[]);
+% if i<9; set(gca,'XTickLabel',[]); end
+% set(gca, 'Box', 'on', 'TickDir', 'in', 'TickLength', [.015 .015] , 'XMinorTick', 'off', 'YMinorTick', 'off', 'XGrid', 'off', 'YGrid', 'off', 'LineWidth', 2);
+% set(gca,'FontSize',20,'fontweight','bold','FontName','Times New Roman','linewidth',1.5)
+% ylabel(SensorName{i},'fontsize',20,'fontweight','bold','FontName'   , 'Times New Roman');
+% % if i==1;  axes( 'Position', [0, 0.95, 1, 0.05] ) ; set( gca, 'Color', 'None', 'XColor', 'None', 'YColor', 'None' ) ;
+% %  text( 0.5, 0.15, 'Reconstruction (Frequency Content)', 'FontSize', 24', 'FontWeight', 'Bold', 'FontName','Times New Roman','HorizontalAlignment', 'Center', 'VerticalAlignment', 'Bottom' ) ; end 
+% if i==9; xlabel('Frequency (Hz)','fontsize',20,'fontweight','bold','FontName','Times New Roman'); end
+% if i==10; xlabel('Frequency (Hz)','fontsize',20,'fontweight','bold','FontName','Times New Roman'); end
+% if i==2; legend({'Actual', 'Reconstructed'},'Orientation','horizontal','Location','northeast','FontSize',24,'fontweight','bold','FontName'   , 'Times New Roman'); end
+    
+end
+
+
+
+%%
+
+
+TrueFaultLocation = MissingSensorInfor(FaultType, :)';
+
+
+%% Training Sensor fault localization
+
+Diff_Train_Input_OutputDL = train_X2-y_hat_train2;
+
+for i=1:size(train_X2, 3)   
+    SensorNorm2_DiffDL_Train(i, :) = vecnorm(Diff_Train_Input_OutputDL(:,:,i), 2, 1);
+    SensorNorm2_OutputDL_Train(i, :) = vecnorm(y_hat_train2(:,:,i), 2, 1); 
+end
+
+SensorNorm2_Train_Perc = SensorNorm2_DiffDL_Train./SensorNorm2_OutputDL_Train*100;
+
+[~, FaultySensorLocationTrain] = max(SensorNorm2_Train_Perc, [], 2);
+LocalizationAccuracyTrain =  FaultySensorLocationTrain ==TrueFaultLocation(1:8000,1);
+AccuracyPercTrain = sum(LocalizationAccuracyTrain)/numel(LocalizationAccuracyTrain)*100
+
+Ultimate_y_hat_train2 = train_X2;
+for i=1:size(train_X2, 3)   
+    Ultimate_y_hat_train2(:, FaultySensorLocationTrain(i), i) = y_hat_train2(:, FaultySensorLocationTrain(i), i);
+end
+
+%% testing sensor fault localization
+
+Diff_Test_Input_OutputDL = test_X2-y_hat2;
+
+for i=1:size(test_X2, 3)   
+    SensorNorm2_DiffDL_Test(i, :) = vecnorm(Diff_Test_Input_OutputDL(:,:,i), 2, 1);
+    SensorNorm2_OutputDL_Test(i, :) = vecnorm(y_hat2(:,:,i), 2, 1); 
+end
+
+SensorNorm2_Test_Perc = SensorNorm2_DiffDL_Test./SensorNorm2_OutputDL_Test*100;
+
+[~, FaultySensorLocationTest] = max(SensorNorm2_Test_Perc, [], 2);
+LocalizationAccuracyTest =  FaultySensorLocationTest ==TrueFaultLocation(8001:10000,1);
+AccuracyPercTest = sum(LocalizationAccuracyTest)/numel(LocalizationAccuracyTest)*100
+
+Ultimate_y_hat2 = test_X2;
+for i=1:size(test_X2, 3)   
+    Ultimate_y_hat2(:, FaultySensorLocationTest(i), i) = y_hat2(:, FaultySensorLocationTest(i), i);
+end
+
+
+SensorName={'S_1', 'S_2', 'S_3', 'S_4', 'S_5','S_6','S_7','S_8','S_9','S_{10}'};
+
+% for i=1:8
+% % figure(51);
+% % % figure('units','normalized','outerposition',[0 0 1 1], 'Color','w')
+% % subplot(5,2,i); subplot(5,2,i); plot(test_X2(:, i, 1), 'b',  'LineWidth',2);
+% % set(gca,'YTickLabel',[]);
+% % if i<9; set(gca,'XTickLabel',[]); end
+% % set(gca, 'Box', 'on', 'TickDir', 'in', 'TickLength', [.005 .005] , 'XMinorTick', 'off', 'YMinorTick', 'off', 'XGrid', 'off', 'YGrid', 'off', 'LineWidth', 2);
+% % set(gca,'FontSize',20,'fontweight','bold','FontName','Times New Roman','linewidth',1.5)
+% % ylabel(SensorName{i},'fontsize',20,'fontweight','bold','FontName'   , 'Times New Roman');
+% % % if i==1;  axes( 'Position', [0, 0.95, 1, 0.05] ) ; set( gca, 'Color', 'None', 'XColor', 'None', 'YColor', 'None' ) ;
+% % %  text( 0.5, 0.15, 'Missing at Sensor 7', 'FontSize', 24', 'FontWeight', 'Bold', 'FontName','Times New Roman','HorizontalAlignment', 'Center', 'VerticalAlignment', 'Bottom' ) ; end 
+% % if i==9; xlabel('Time Sample','fontsize',20,'fontweight','bold','FontName','Times New Roman'); end
+% % if i==10; xlabel('Time Sample','fontsize',20,'fontweight','bold','FontName','Times New Roman'); end
+% % % end
+% % % set(gca, 'LooseInset', get(gca,'TightInset'))
+% 
+% 
+% figure(151); subplot(4,2,i);  
+% plot(test_Y2(:, i, WindowNo), 'b',  'LineWidth',4); hold on; plot(Ultimate_y_hat2(:, i, WindowNo), 'r',  'LineWidth',2);
+% % plot(test_X2(:,i,4), 'k', 'LineWidth', 2); hold on; plot(test_Y2(:, i, 4), 'b',  'LineWidth',2); hold on; plot(Ultimate_y_hat2(:, i, 4), 'r',  'LineWidth',2);
+% % set(gca,'YTickLabel',[]);
+% if i<7; set(gca,'XTickLabel',[]); end
+% set(gca, 'Box', 'on', 'TickDir', 'in', 'TickLength', [.015 .015] , 'XMinorTick', 'off', 'YMinorTick', 'off', 'XGrid', 'off', 'YGrid', 'off', 'LineWidth', 2);
+% set(gca,'FontSize',20,'fontweight','bold','FontName','Times New Roman','linewidth',1.5)
+% ylabel(SensorName{i},'fontsize',20,'fontweight','bold','FontName'   , 'Times New Roman');
+% % if i==1;  axes( 'Position', [0, 0.95, 1, 0.05] ) ; set( gca, 'Color', 'None', 'XColor', 'None', 'YColor', 'None' ) ;
+% %  text( 0.5, 0.15, 'Reconstruction (Time History)', 'FontSize', 24', 'FontWeight', 'Bold', 'FontName','Times New Roman','HorizontalAlignment', 'Center', 'VerticalAlignment', 'Bottom' ) ; end 
+% if i==7; xlabel('Time Sample','fontsize',20,'fontweight','bold','FontName','Times New Roman'); end
+% if i==8; xlabel('Time Sample','fontsize',20,'fontweight','bold','FontName','Times New Roman'); end
+% if i==2; legend({'Actual', 'Reconstructed'},'Orientation','horizontal','Location','northeast','FontSize',24,'fontweight','bold','FontName'   , 'Times New Roman'); end
+% 
+% % figure(53); subplot(5,2,i); plot(f, P_testY2(:, i), 'b',  'LineWidth',2); hold on; plot(f, P_y_hat2(:, i), 'r',  'LineWidth',2);  xlim([0 40])
+% % set(gca,'YTickLabel',[]);
+% % if i<9; set(gca,'XTickLabel',[]); end
+% % set(gca, 'Box', 'on', 'TickDir', 'in', 'TickLength', [.015 .015] , 'XMinorTick', 'off', 'YMinorTick', 'off', 'XGrid', 'off', 'YGrid', 'off', 'LineWidth', 2);
+% % set(gca,'FontSize',20,'fontweight','bold','FontName','Times New Roman','linewidth',1.5)
+% % ylabel(SensorName{i},'fontsize',20,'fontweight','bold','FontName'   , 'Times New Roman');
+% % % if i==1;  axes( 'Position', [0, 0.95, 1, 0.05] ) ; set( gca, 'Color', 'None', 'XColor', 'None', 'YColor', 'None' ) ;
+% % %  text( 0.5, 0.15, 'Reconstruction (Frequency Content)', 'FontSize', 24', 'FontWeight', 'Bold', 'FontName','Times New Roman','HorizontalAlignment', 'Center', 'VerticalAlignment', 'Bottom' ) ; end 
+% % if i==9; xlabel('Frequency (Hz)','fontsize',20,'fontweight','bold','FontName','Times New Roman'); end
+% % if i==10; xlabel('Frequency (Hz)','fontsize',20,'fontweight','bold','FontName','Times New Roman'); end
+% % if i==2; legend({'Actual', 'Reconstructed'},'Orientation','horizontal','Location','northeast','FontSize',24,'fontweight','bold','FontName'   , 'Times New Roman'); end
+%     
+% end
+
+
+
+%% Error metrics 
+
+ReconstructionErrorTrained=train_Y2-Ultimate_y_hat_train2;
+
+ReconstructionErrorTest=test_Y2-Ultimate_y_hat2;
+
+
+ReconstructionErrorTrained_2D = reshape(permute(ReconstructionErrorTrained, [1 3 2]), [], size(ReconstructionErrorTrained, 2));
+
+train_Y2_2D = reshape(permute(train_Y2, [1 3 2]), [], size(train_Y2, 2));
+
+ReconstructionErrorTest_2D = reshape(permute(ReconstructionErrorTest, [1 3 2]), [], size(ReconstructionErrorTest, 2));
+
+test_Y2_2D = reshape(permute(test_Y2, [1 3 2]), [], size(test_Y2, 2));
+
+
+FrobNorm_Errors_Train = [norm(ReconstructionErrorTrained_2D, 'fro')/norm(train_Y2_2D, 'fro')].^2*100;
+Norm2_Errors_Train = [norm(ReconstructionErrorTrained_2D, 2)/norm(train_Y2_2D, 2)].^2*100;
+
+FrobNorm_Errors_Test = [norm(ReconstructionErrorTest_2D, 'fro')/norm(test_Y2_2D, 'fro')].^2*100;
+Norm2_Errors_Test = [norm(ReconstructionErrorTest_2D, 2)/norm(test_Y2_2D, 2)].^2*100;
+
+ErrorTable = [FrobNorm_Errors_Train, Norm2_Errors_Train, FrobNorm_Errors_Test, Norm2_Errors_Test]
+
+%%
+
+
+BarPlotData = (SensorNorm2_Test_Perc(WindowNo, :)/100).^2;
+
+figure(505)
+subplot(2,2,1)
+hBar = bar(BarPlotData);
+hold on;
+plot([0 9], [0.2 0.2],  '--r',  'LineWidth',2)
+
+set(gca, 'Box', 'on', 'TickDir', 'in', 'TickLength', [.015 .015] , 'XMinorTick', 'off', 'YMinorTick', 'off', 'XGrid', 'off', 'YGrid', 'off', 'LineWidth', 2);
+xlabel('Sensor','fontsize',20,'fontweight','bold','FontName','Times New Roman');
+set(gca,'FontSize',20,'fontweight','bold','linewidth',1.5, 'FontName','Times New Roman')
+ xlim([0 9])
+xticks(1:8)
+xticklabels({'S_1', 'S_2', 'S_3', 'S_4', 'S_5', 'S_6', 'S_7', 'S_8'})
+ylabel('\delta','fontsize',20,'fontweight','bold','FontName'   , 'Times New Roman');
+ ylim([0 1])
+set(gca,'FontSize',20,'fontweight','bold','linewidth',1.5)
+
+
+
+for i=1:8
+figure(600);
+% figure('units','normalized','outerposition',[0 0 1 1], 'Color','w')
+subplot(8,2,2*i-1); plot(test_X2(:, i, WindowNo), 'b',  'LineWidth',2);
+% set(gca,'YTickLabel',[]);
+if i<8; set(gca,'XTickLabel',[]); end
+set(gca, 'Box', 'on', 'TickDir', 'in', 'TickLength', [.005 .005] , 'XMinorTick', 'off', 'YMinorTick', 'off', 'XGrid', 'off', 'YGrid', 'off', 'LineWidth', 2);
+set(gca,'FontSize',24,'fontweight','bold','FontName','Times New Roman','linewidth',1.5)
+ylabel(SensorName{i},'fontsize',24,'fontweight','bold','FontName'   , 'Times New Roman');
+% ylim([-0.05 0.05])
+% if i== 8; ylim([-0.06 0.06]); end
+if i<6; ylim([-0.039 0.039]); end
+% if i==1;  axes( 'Position', [0, 0.95, 1, 0.05] ) ; set( gca, 'Color', 'None', 'XColor', 'None', 'YColor', 'None' ) ;
+%  text( 0.5, 0.15, 'Missing at Sensor 7', 'FontSize', 24', 'FontWeight', 'Bold', 'FontName','Times New Roman','HorizontalAlignment', 'Center', 'VerticalAlignment', 'Bottom' ) ; end 
+% if i==7; xlabel('Time Sample','fontsize',20,'fontweight','bold','FontName','Times New Roman'); end
+if i==8; xlabel('Time Sample','fontsize',28,'fontweight','bold','FontName','Times New Roman'); end
+if i==1; title('(a) Input','fontsize',28,'fontweight','bold','FontName','Times New Roman'); end
+% end
+% set(gca, 'LooseInset', get(gca,'TightInset'))
+
+
+figure(600); 
+subplot(8,2,2*i);  
+plot(test_Y2(:, i, WindowNo), 'k',  'LineWidth',4); hold on; plot(Ultimate_y_hat2(:, i, WindowNo), 'r',  'LineWidth',2);
+% plot(test_X2(:,i,4), 'k', 'LineWidth', 2); hold on; plot(test_Y2(:, i, 4), 'b',  'LineWidth',2); hold on; plot(Ultimate_y_hat2(:, i, 4), 'r',  'LineWidth',2);
+% set(gca,'YTickLabel',[]);
+if i<8; set(gca,'XTickLabel',[]); end
+set(gca, 'Box', 'on', 'TickDir', 'in', 'TickLength', [.005 .005] , 'XMinorTick', 'off', 'YMinorTick', 'off', 'XGrid', 'off', 'YGrid', 'off', 'LineWidth', 2);
+set(gca,'FontSize',24,'fontweight','bold','FontName','Times New Roman','linewidth',1.5)
+ylabel(SensorName{i},'fontsize',24,'fontweight','bold','FontName'   , 'Times New Roman');
+% ylim([-0.05 0.05])
+if i<6; ylim([-0.039 0.039]); end
+%  if i== 8; ylim([-0.06 0.06]); end
+% if i==1;  axes( 'Position', [0, 0.95, 1, 0.05] ) ; set( gca, 'Color', 'None', 'XColor', 'None', 'YColor', 'None' ) ;
+%  text( 0.5, 0.15, 'Reconstruction (Time History)', 'FontSize', 24', 'FontWeight', 'Bold', 'FontName','Times New Roman','HorizontalAlignment', 'Center', 'VerticalAlignment', 'Bottom' ) ; end 
+% if i==7; xlabel('Time Sample','fontsize',20,'fontweight','bold','FontName','Times New Roman'); end
+if i==8; xlabel('Time Sample','fontsize',28,'fontweight','bold','FontName','Times New Roman'); end
+if i==1; legend({'Actual', 'Reconstructed'},'Orientation','vertical','Location','northeast','FontSize',24,'fontweight','bold','FontName'   , 'Times New Roman'); end
+if i==1; title('(b) Output','fontsize',28,'fontweight','bold','FontName','Times New Roman'); end
+
+end
+
+
+
+
+
