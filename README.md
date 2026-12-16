@@ -52,10 +52,11 @@ The code was written in 2019–2020 with TensorFlow 2.x and standalone Keras; ne
 
 ## Data
 
-Datasets (`.mat` files) are **not** included in this repository because of their size.
+Datasets (`.mat` files) are **not** stored in this repository because of their size. They are archived on Zenodo:
 
-- **Numerical data** can be regenerated with the scripts in `1_numerical_data_generation/`.
-- **Experimental data** are available from the corresponding author on reasonable request.
+> **Dataset DOI: [10.5281/zenodo.25263760](https://doi.org/10.5281/zenodo.25263760)**: numerical multi-fault datasets (single, multiple and combined fault types, with missing data) and the experimental validation data used in the paper.
+
+Download the `.mat` files from Zenodo and place them where the scripts expect them (file names on Zenodo are `<original folder>__<file name>.mat`). The numerical data can also be regenerated with the scripts in `1_numerical_data_generation/`. If you use the data, please cite both the paper and the dataset.
 
 Scripts load data by file name (for example `DataSet_C.mat`), so place the `.mat` files in the folder you run the script from.
 
